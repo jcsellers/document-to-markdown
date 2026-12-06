@@ -1,0 +1,16 @@
+{
+  "actorSpecification": 1,
+  "name": "document-to-markdown",
+  "title": "PDF & Document to Markdown for AI: Word, PowerPoint, Excel, OCR",
+  "description": "Convert PDF, Word, PowerPoint, Excel, CSV, web pages and scanned images to clean Markdown for AI agents and RAG: real tables, headings, chunks with page numbers, OCR in 17 languages. No proxies. From $2 per 1,000 documents.",
+  "version": "0.1",
+  "buildTag": "latest",
+  "minMemoryMbytes": 1024,
+  "defaultMemoryMbytes": 2048,
+  "input": "./input_schema.json",
+  "dockerfile": "./Dockerfile",
+  "output": "./output_schema.json",
+  "storages": {
+    "dataset": "./dataset_schema.json"
+  }
+}

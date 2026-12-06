@@ -1,0 +1,149 @@
+{
+  "actorSpecification": 1,
+  "fields": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "type": "object",
+    "properties": {
+      "source": {
+        "type": "string",
+        "description": "The link or file name given"
+      },
+      "file_name": {
+        "type": "string",
+        "description": "The file's name"
+      },
+      "status": {
+        "type": "string",
+        "description": "ok. Documents that could not be converted are listed in the RESULT record, not here"
+      },
+      "reason": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "Why a document was not fully read, when it was not"
+      },
+      "format": {
+        "type": "string",
+        "description": "pdf, docx, pptx, xlsx, csv, html, text or image"
+      },
+      "title": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The document's own title, when it has one"
+      },
+      "author": {
+        "type": [
+          "string",
+          "null"
+        ],
+        "description": "The document's own author field, when it has one"
+      },
+      "page_count": {
+        "type": "integer",
+        "description": "Pages, slides or sheets in the file"
+      },
+      "pages_converted": {
+        "type": "integer",
+        "description": "Pages converted (fewer when pages was set)"
+      },
+      "ocr_pages": {
+        "type": "integer",
+        "description": "Pages read by OCR"
+      },
+      "characters": {
+        "type": "integer",
+        "description": "Length of the Markdown"
+      },
+      "tokens": {
+        "type": "integer",
+        "description": "Estimated tokens of the Markdown (characters / 4)"
+      },
+      "table_count": {
+        "type": "integer",
+        "description": "Tables found"
+      },
+      "markdown": {
+        "type": "string",
+        "description": "The document as Markdown"
+      },
+      "markdown_url": {
+        "type": "string",
+        "description": "Where the full Markdown is kept, when it was too long for one row"
+      },
+      "markdown_truncated": {
+        "type": "boolean",
+        "description": "True when markdown holds only the start; the whole is at markdown_url"
+      },
+      "tables": {
+        "type": "array",
+        "description": "Every table as rows of cells, with its page"
+      },
+      "pages": {
+        "type": "array",
+        "description": "Each page's Markdown, with includePages"
+      },
+      "chunks": {
+        "type": "array",
+        "description": "Chunks for RAG with their pages, heading and tokens, with chunkTokens"
+      },
+      "metadata": {
+        "type": "object",
+        "description": "Subject, creator, producer and dates, when the file has them"
+      }
+    },
+    "additionalProperties": true
+  },
+  "views": {
+    "overview": {
+      "title": "Documents",
+      "transformation": {
+        "fields": [
+          "file_name",
+          "format",
+          "title",
+          "page_count",
+          "ocr_pages",
+          "tokens",
+          "table_count",
+          "markdown"
+        ]
+      },
+      "display": {
+        "component": "table",
+        "properties": {
+          "file_name": {
+            "label": "File"
+          },
+          "format": {
+            "label": "Format"
+          },
+          "title": {
+            "label": "Title"
+          },
+          "page_count": {
+            "label": "Pages",
+            "format": "number"
+          },
+          "ocr_pages": {
+            "label": "OCR pages",
+            "format": "number"
+          },
+          "tokens": {
+            "label": "Tokens",
+            "format": "number"
+          },
+          "table_count": {
+            "label": "Tables",
+            "format": "number"
+          },
+          "markdown": {
+            "label": "Markdown"
+          }
+        }
+      }
+    }
+  }
+}

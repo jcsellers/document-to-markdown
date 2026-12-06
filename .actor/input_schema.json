@@ -1,0 +1,148 @@
+{
+  "title": "Document to Markdown",
+  "type": "object",
+  "schemaVersion": 1,
+  "description": "Give links to documents (PDF, Word, PowerPoint, Excel, CSV, web pages, text or images) and get each back as clean Markdown, with its tables as rows of cells. Scanned pages are read by OCR. Links are read only where the site's robots.txt allows bots.",
+  "properties": {
+    "documents": {
+      "title": "Document links",
+      "type": "array",
+      "editor": "stringList",
+      "sectionCaption": "Documents",
+      "description": "One link per line: a PDF, .docx, .pptx, .xlsx, .csv, .html, .txt or image file, a web page, or an Apify key-value store record. Duplicates are read once.",
+      "prefill": [
+        "https://raw.githubusercontent.com/jcsellers/document-to-markdown/main/samples/quarterly-report.pdf"
+      ]
+    },
+    "base64Documents": {
+      "title": "Files as base64 (for agents and the API)",
+      "type": "array",
+      "editor": "json",
+      "description": "Files sent with the request instead of linked: a list of {\"filename\": \"report.pdf\", \"data\": \"<base64>\"}. Useful when an AI agent already holds the file."
+    },
+    "ocr": {
+      "title": "OCR for scanned pages and images",
+      "type": "string",
+      "editor": "select",
+      "enum": [
+        "auto",
+        "off"
+      ],
+      "enumTitles": [
+        "Auto: read pages that have no text layer, and images",
+        "Off: text layers only"
+      ],
+      "default": "auto",
+      "sectionCaption": "OCR",
+      "description": "With Auto, only pages without a text layer are read by OCR, and only those are charged as OCR pages."
+    },
+    "ocrLanguages": {
+      "title": "OCR languages",
+      "type": "array",
+      "editor": "select",
+      "items": {
+        "type": "string",
+        "enum": [
+          "eng",
+          "deu",
+          "fra",
+          "spa",
+          "ita",
+          "por",
+          "nld",
+          "pol",
+          "rus",
+          "tur",
+          "jpn",
+          "chi_sim",
+          "chi_tra",
+          "kor",
+          "ara",
+          "hin",
+          "vie"
+        ],
+        "enumTitles": [
+          "English",
+          "German",
+          "French",
+          "Spanish",
+          "Italian",
+          "Portuguese",
+          "Dutch",
+          "Polish",
+          "Russian",
+          "Turkish",
+          "Japanese",
+          "Chinese (simplified)",
+          "Chinese (traditional)",
+          "Korean",
+          "Arabic",
+          "Hindi",
+          "Vietnamese"
+        ]
+      },
+      "default": [
+        "eng"
+      ],
+      "description": "The languages scanned pages are written in. More than one is allowed, but each one slows OCR down."
+    },
+    "maxOcrPages": {
+      "title": "Most OCR pages per document",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2000,
+      "default": 100,
+      "description": "Pages beyond this are left empty rather than read, so one long scan cannot use up the run."
+    },
+    "pages": {
+      "title": "Pages",
+      "type": "string",
+      "editor": "textfield",
+      "sectionCaption": "What to convert",
+      "description": "PDF pages, slides or sheets to convert, like 1-5, 8, 12- (12 to the end). Empty converts everything."
+    },
+    "password": {
+      "title": "PDF password",
+      "type": "string",
+      "editor": "textfield",
+      "isSecret": true,
+      "description": "For password-protected PDFs. A PDF that needs one you did not give is reported, not charged."
+    },
+    "includeSpeakerNotes": {
+      "title": "Include speaker notes",
+      "type": "boolean",
+      "default": true,
+      "description": "Adds each slide's speaker notes after its content."
+    },
+    "chunkTokens": {
+      "title": "Chunk size for RAG (tokens)",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 8000,
+      "default": 0,
+      "sectionCaption": "Output",
+      "description": "Above 0, adds chunks of about this many tokens, split at headings and paragraphs, each with its page numbers and heading. 500 to 1,000 suits most embedding models."
+    },
+    "includeTables": {
+      "title": "Tables as rows of cells",
+      "type": "boolean",
+      "default": true,
+      "description": "Adds every table as rows of cells (the first row is the header), besides its Markdown in the text."
+    },
+    "includePages": {
+      "title": "Markdown per page",
+      "type": "boolean",
+      "default": false,
+      "description": "Adds each page's Markdown separately, with whether it was read by OCR."
+    },
+    "maxFileSizeMb": {
+      "title": "Largest file (MB)",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 500,
+      "default": 100,
+      "description": "A larger file is reported as too_large and not charged."
+    }
+  },
+  "required": []
+}

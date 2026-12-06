@@ -1,0 +1,18 @@
+{
+  "actorOutputSchemaVersion": 1,
+  "title": "Document to Markdown output",
+  "properties": {
+    "documents": {
+      "type": "string",
+      "title": "Converted documents",
+      "description": "One item per document converted: its Markdown, tables, metadata and, if asked for, pages and chunks.",
+      "template": "{{links.apiDefaultDatasetUrl}}/items"
+    },
+    "result": {
+      "type": "string",
+      "title": "Run result",
+      "description": "Every document's status (including those not converted and why), and what was charged.",
+      "template": "{{links.apiDefaultKeyValueStoreUrl}}/records/RESULT"
+    }
+  }
+}
