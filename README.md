@@ -15,19 +15,45 @@ a RAG pipeline.
   PowerPoint (.pptx), Excel (.xlsx), CSV, HTML pages, text, Markdown, and
   images (PNG, JPG, TIFF including multi-page faxes). Most document Actors on
   the Store read PDF only.
-- **Tables stay tables.** Ruled tables become Markdown tables in the text and
-  rows of cells in `tables`, so an agent can sum a column instead of guessing
-  from a jumble of numbers. Their text is not repeated as prose.
+- **Tables stay tables.** Tables with cell borders, tables ruled only across
+  (the LaTeX and annual-report style), and statistics tables ruled every few
+  rows all become Markdown tables in the text and rows of cells in `tables`,
+  so an agent can sum a column instead of guessing from a jumble of numbers.
+  Their text is not repeated as prose.
 - **Layout-aware PDFs.** Headings from font sizes, bullet lists as lists,
-  two-column pages read column by column, words split across lines rejoined,
-  and running headers, footers and page numbers removed.
+  two-column papers read column by column (even with columns only 10 points
+  apart), words split across lines rejoined, and running headers, footers
+  and page numbers removed.
 - **OCR only where it is needed, at a fraction of the price.** Only pages with
-  no text layer are read by OCR, and they cost **$2 per 1,000 pages**.
+  no text layer are read by OCR, and they cost **$2 per 1,000 pages**. Pages
+  scanned upside down or sideways are turned before reading, sentences
+  Tesseract breaks are rejoined, and printed bullets become a list.
 - **Built for agents.** Every row has a `tokens` estimate, so an agent can budget
   its context before reading. Files can be sent inline as base64, which suits an
   agent that already holds the file. Optional `chunks` for RAG.
 - **Honest output.** Password-protected, damaged, empty and unsupported files
   are reported in the `RESULT` record with the reason, and are free.
+
+## Tested side by side
+
+We ran the two most-used PDF Actors on the Store and this one on the same six
+public PDFs on December 6, 2026: a government statistics table, a court
+transcript, a two-column LaTeX paper with a table, and three scans (one
+straight, one skewed, one with pages upside down and sideways). Proxies were
+off for everyone.
+
+| | This Actor | PDF Text Extractor (memo23) | PDF Text Extractor (automation-lab) |
+|---|---|---|---|
+| Formats | PDF, scans, Word, PowerPoint, Excel, CSV, HTML, images | PDF | PDF |
+| Statistics table (55 states and territories, 25 columns) | a table, one row per state | one paragraph of numbers; `98452` read as `98 452` | one paragraph; numbers run together (`02,2481,135`) |
+| Two-column paper | columns in order, headings, table as a table | the two columns interleaved line by line | columns in order, no headings, table as text |
+| Scans (6 pages) | all 6 read; upside-down pages turned | 3 of 6 read; the turned pages came out as noise | no OCR: the 3 scanned files returned no text |
+| Bullets in scans | a Markdown list | `©`, `®` and `¢` symbols | none |
+| Price for this test | $0.024 (6 documents, 6 OCR pages) | $0.14 (with 4 start events at 4 GB) | $0.014 for the 3 it read |
+| Price per 1,000 PDFs (+1,000 OCR pages) | $2 (+$2) | $5 (+$15, + proxy MB) | $3 (no OCR) |
+
+The numbers above are from those runs; the price column uses each Actor's
+published per-event prices.
 
 ## Quick start
 
