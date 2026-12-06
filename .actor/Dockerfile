@@ -10,6 +10,10 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 USER myuser
 
+# Tesseract's OpenMP threads fight over the fraction of a core a small run gets and slow
+# OCR fiftyfold (2 s locally, 113 s on Apify at 2 GB); one thread per page is fastest.
+ENV OMP_THREAD_LIMIT=1
+
 COPY --chown=myuser:myuser pyproject.toml uv.lock README.md ./
 COPY --chown=myuser:myuser src ./src
 RUN pip install --no-cache-dir . && python -c "import doc_to_markdown.main" && tesseract --list-langs
