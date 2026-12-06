@@ -76,7 +76,7 @@ class FakeReader:
         return self._serve(url, dest, max_bytes)
 
 
-PRICES = {"document": Decimal("0.002"), "extra-pages": Decimal("0.0001"), "ocr-page": Decimal("0.002")}
+PRICES = {"document": Decimal("0.002"), "extra-pages": Decimal("0.0001"), "ocr-page": Decimal("0.003")}
 
 
 @dataclass
