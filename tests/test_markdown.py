@@ -43,6 +43,10 @@ def test_running_headers_footers_and_page_numbers_are_removed() -> None:
     assert [p.markdown for p in cleaned] == [f"Body {n} text.\nMore {n}." for n in range(1, 5)]
     short = [Page(1, "ACME\nx"), Page(2, "ACME\ny")]
     assert strip_running_lines(short) == short, "two pages are too few to call a line a header"
+    numbered = [Page(1, "ACME\nx\n1"), Page(2, "ACME\ny\n2")]
+    assert [p.markdown for p in strip_running_lines(numbered)] == ["ACME\nx", "ACME\ny"], (
+        "own page numbers go"
+    )
 
 
 def test_chunks_split_at_headings_and_carry_pages() -> None:

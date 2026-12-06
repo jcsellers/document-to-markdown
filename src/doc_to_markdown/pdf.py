@@ -15,6 +15,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import pairwise
 from pathlib import Path
 from statistics import median
 from typing import Any, cast
@@ -34,6 +35,7 @@ MIN_TEXT_CHARS = 25  # a page with less text than this is treated as a scan
 HEADING_RATIO = 1.2  # a line this much larger than the body text is a heading
 PARAGRAPH_GAP = 1.6  # a vertical gap this many line heights apart starts a new paragraph
 LINE_TOLERANCE = 3.0  # words whose tops are this close (points) sit on one line
+MIN_GUTTER = 6.0  # points: LaTeX puts columns 10 apart, a word space is about 3
 COLUMN_GAP = 18.0  # a horizontal gap this wide (points) between words separates two columns
 
 
@@ -65,6 +67,19 @@ def _segment(words: list[dict[str, Any]]) -> Line | None:
     )
 
 
+def _word_gap(words: list[dict[str, Any]]) -> float:
+    """The median space between neighbouring words on a line."""
+    gaps: list[float] = []
+    ordered = sorted(words, key=lambda w: (round(float(w["top"])), float(w["x0"])))
+    for a, b in pairwise(ordered):
+        if (
+            abs(float(a["top"]) - float(b["top"])) <= LINE_TOLERANCE
+            and 0 < float(b["x0"]) - float(a["x1"]) < 20
+        ):
+            gaps.append(float(b["x0"]) - float(a["x1"]))
+    return median(gaps) if gaps else 3.0
+
+
 def _gutter(words: list[dict[str, Any]], width: float) -> float | None:
     """The x of a column gutter: a vertical strip near the middle that body text never crosses.
 
@@ -89,6 +104,8 @@ def _gutter(words: list[dict[str, Any]], width: float) -> float | None:
     if not runs:
         return None
     run = max(runs, key=len)  # the widest strip, not a chance alignment of word spaces
+    if len(run) < max(MIN_GUTTER, _word_gap(words) * 2):
+        return None  # as narrow as a word space: repeated words lining up, not a gutter
     least = min(crossing[x] for x in run)
     clear = [x for x in run if crossing[x] == least]  # within the strip, where the fewest words cross
     gutter = (clear[0] + clear[-1]) / 2

@@ -115,10 +115,22 @@ def _edges(page: Page) -> list[str]:
 def strip_running_lines(pages: list[Page]) -> list[Page]:
     """Drop lines that repeat at the top or bottom of most pages, and bare page numbers there.
 
-    Only with three pages or more: on fewer, a repeated line is as likely content.
+    Only with three pages or more: on fewer, a repeated line is as likely content,
+    and only a page's own number standing alone at its top or bottom goes.
     """
     if len(pages) < 3:
-        return pages
+        return [
+            Page(
+                page.number,
+                "\n".join(
+                    ln
+                    for ln in page.markdown.splitlines()
+                    if not (ln.strip() == str(page.number) and ln.strip() in _edges(page))
+                ).strip(),
+                page.ocr,
+            )
+            for page in pages
+        ]
     seen = Counter(line for page in pages for line in set(_edges(page)))
     running = {line for line, count in seen.items() if count >= max(3, len(pages) // 2 + 1)}
     cleaned: list[Page] = []

@@ -172,3 +172,28 @@ def test_readable_share_tells_words_from_noise() -> None:
     assert readable_share("The board approved the budget.") == 1.0
     assert readable_share("") == 0.0
     assert readable_share("8E3 £5% gE: 2Z ;;") < 0.3
+
+
+def test_the_prefill_sample_converts_cleanly() -> None:
+    """The sample is the first output every user and Apify's tester sees."""
+    sample = Path(__file__).resolve().parents[1] / "samples" / "quarterly-report.pdf"
+    done = convert(sample, "pdf", sample.name, Options())
+    text = done.markdown
+    assert "Northwind Outdoor Co. - Q3 2026 Report" not in text, "running header removed"
+    assert "steady recovery in direct sales in the United States, where" in text, "one column, in order"
+    assert "1. Open a second distributor" in text and "- Europe up 20%" in text
+    assert len(done.tables) == 2 and done.tables[0].rows[-1] == ["Total", "4,000", "4,390", "+10%"]
+
+
+def test_one_column_of_repeated_phrases_is_not_two_columns(tmp_path: Path) -> None:
+    from reportlab.lib.pagesizes import letter
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate
+
+    path = tmp_path / "r.pdf"
+    body = getSampleStyleSheet()["BodyText"]
+    SimpleDocTemplate(str(path), pagesize=letter).build(
+        [Paragraph("We expect steady growth. " * 40, body) for _ in range(3)]
+    )
+    text = convert(path, "pdf", "r.pdf", Options()).markdown
+    assert "steady steady" not in text and "growth. growth." not in text

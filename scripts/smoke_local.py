@@ -66,7 +66,7 @@ async def smoke() -> None:
             :3000
         ]
     )
-    assert row["status"] == "ok" and row["format"] == "pdf" and row["table_count"] == 1, row
+    assert row["status"] == "ok" and row["format"] == "pdf" and row["table_count"] == 2, row
     assert row["markdown"].startswith("# Quarterly Report"), row["markdown"][:80]
     assert row["chunks"] and row["chunks"][0]["pages"] == [1]
     assert result["status"] == "1 of 1 documents converted (3 pages)", result["status"]
