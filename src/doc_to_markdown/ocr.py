@@ -24,9 +24,37 @@ LANGUAGES = (  # installed in the Docker image
 MAX_IMAGE_PIXELS = 60_000_000  # about 7,700 x 7,700: larger is downscaled before reading
 
 
+# Tesseract reads a printed bullet as one of these. Taken as a bullet only before
+# a capital letter, and only when a page has two or more, so "e Bay" or a lone
+# "\u00a9 2024" stays text.
+OCR_BULLET = re.compile(
+    "(?:^|(?<=\\s))[\u2022\u25cf\u25aa\u25a0\u00a2\u00b0\u00a9\u00ae\u00ab\u00bbe*+] (?=[A-Z])"
+)
+SENTENCE_END = re.compile(r"[.!?:;)\]\"\u201d]$")
+
+
 def _paragraphs(text: str) -> str:
+    """Tesseract's lines joined into paragraphs, its split sentences rejoined, bullets as a list."""
     blocks = [re.sub(r"[ \t]*\n[ \t]*", " ", b).strip() for b in re.split(r"\n\s*\n", text)]
-    return "\n\n".join(b for b in blocks if b)
+    merged: list[str] = []
+    for block in (b for b in blocks if b):
+        # a paragraph break in mid-sentence is Tesseract misreading line spacing
+        if merged and not SENTENCE_END.search(merged[-1]) and block[:1].islower():
+            merged[-1] += " " + block
+        else:
+            merged.append(block)
+    if sum(len(OCR_BULLET.findall(b)) for b in merged) < 2:
+        return "\n\n".join(merged)
+    out: list[str] = []
+    for block in merged:
+        items = [i.strip() for i in OCR_BULLET.split(block)]
+        if len(items) == 1:
+            out.append(block)
+            continue
+        lead, rest = items[0], [i for i in items[1:] if i]
+        listed = "\n".join(f"- {i}" for i in rest)
+        out.append(f"{lead}\n\n{listed}" if lead else listed)
+    return "\n\n".join(out)
 
 
 def read_image(picture: Image.Image, languages: str) -> str:

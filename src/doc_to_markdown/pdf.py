@@ -24,6 +24,7 @@ from pdfminer.pdfdocument import PDFPasswordIncorrect
 
 from doc_to_markdown.markdown import clean_rows, join_blocks, table_markdown, unhyphenate
 from doc_to_markdown.models import Converted, DocStatus, Page, Table
+from doc_to_markdown.ruled import ruled_tables
 
 Ocr = Callable[[Path, int], str]  # (pdf, 0-based page index) -> text
 BULLET = re.compile(r"^\s*(?:[\u2022\u25aa\u25cf\u25e6\u2023\u2043\u2013\u2014*-]|o(?=\s)|\(cid:\d+\))\s*")
@@ -64,9 +65,72 @@ def _segment(words: list[dict[str, Any]]) -> Line | None:
     )
 
 
-def _lines(page: Any, keep: Callable[[dict[str, Any]], bool]) -> list[Line]:
-    """Words grouped into lines by height, and a line split where a column gap runs through it."""
-    words = cast(list[dict[str, Any]], page.filter(keep).extract_words(extra_attrs=["size"]))
+def _gutter(words: list[dict[str, Any]], width: float) -> float | None:
+    """The x of a column gutter: a vertical strip near the middle that body text never crosses.
+
+    Measured from where words sit, not from a fixed gap, because LaTeX and Word
+    put columns only about one font size apart. Both sides must hold a quarter
+    of the words in lines that fill their column, so a page of labels and
+    values is not read as two columns.
+    """
+    if len(words) < 40 or width <= 0:
+        return None
+    spans = [(float(w["x0"]), float(w["x1"])) for w in words]
+    candidates = range(int(width * 0.3), int(width * 0.7) + 1)
+    crossing = {x: sum(1 for a, b in spans if a < x < b) for x in candidates}
+    allowed = len(words) * 0.03  # titles and captions may cross it
+    runs: list[list[int]] = []
+    for x in candidates:
+        if crossing[x] <= allowed:
+            if runs and runs[-1][-1] == x - 1:
+                runs[-1].append(x)
+            else:
+                runs.append([x])
+    if not runs:
+        return None
+    run = max(runs, key=len)  # the widest strip, not a chance alignment of word spaces
+    least = min(crossing[x] for x in run)
+    clear = [x for x in run if crossing[x] == least]  # within the strip, where the fewest words cross
+    gutter = (clear[0] + clear[-1]) / 2
+    left = [s for s in spans if s[1] <= gutter]
+    right = [s for s in spans if s[0] >= gutter]
+    if min(len(left), len(right)) < 0.25 * len(spans):
+        return None
+    left_margin = min(a for a, _ in left)
+    right_margin = max(b for _, b in right)
+    # each column's text must reach close to the gutter on many rows
+    near_left = sum(1 for _, b in left if b >= gutter - (gutter - left_margin) * 0.15)
+    near_right = sum(1 for a, _ in right if a <= gutter + (right_margin - gutter) * 0.15)
+    if near_left < 5 or near_right < 5:
+        return None
+    return gutter
+
+
+def _split_at_gaps(row: list[dict[str, Any]]) -> list[Line]:
+    found: list[Line] = []
+    segment: list[dict[str, Any]] = [row[0]]
+    for word in row[1:]:
+        gap = float(word["x0"]) - float(segment[-1]["x1"])
+        if gap > max(COLUMN_GAP, float(word.get("size", 10)) * 2.5):
+            line = _segment(segment)
+            if line:
+                found.append(line)
+            segment = []
+        segment.append(word)
+    line = _segment(segment)
+    if line:
+        found.append(line)
+    return found
+
+
+def _lines(page: Any, keep: Callable[[dict[str, Any]], bool]) -> tuple[list[Line], float | None]:
+    """Words grouped into lines by height, split at a column gutter or a wide gap; and the gutter."""
+    words = cast(
+        list[dict[str, Any]], page.filter(keep).extract_words(extra_attrs=["size"], x_tolerance_ratio=0.2)
+    )
+    gutter = _gutter(words, float(page.width))
+    first = min((float(w["x0"]) for w in words), default=0.0)
+    last = max((float(w["x1"]) for w in words), default=0.0)
     rows: list[list[dict[str, Any]]] = []
     for word in sorted(words, key=lambda w: (float(w["top"]), float(w["x0"]))):
         if rows and abs(float(rows[-1][0]["top"]) - float(word["top"])) <= LINE_TOLERANCE:
@@ -76,40 +140,43 @@ def _lines(page: Any, keep: Callable[[dict[str, Any]], bool]) -> list[Line]:
     found: list[Line] = []
     for row in rows:
         row.sort(key=lambda w: float(w["x0"]))
-        segment: list[dict[str, Any]] = [row[0]]
-        for word in row[1:]:
-            gap = float(word["x0"]) - float(segment[-1]["x1"])
-            if gap > max(COLUMN_GAP, float(word.get("size", 10)) * 2.5):
-                line = _segment(segment)
-                if line:
-                    found.append(line)
-                segment = []
-            segment.append(word)
-        line = _segment(segment)
-        if line:
-            found.append(line)
-    return found
+        if gutter is None:
+            found.extend(_split_at_gaps(row))
+            continue
+        left = [w for w in row if float(w["x1"]) <= gutter]
+        right = [w for w in row if float(w["x0"]) >= gutter]
+        centred = (
+            left
+            and right
+            and float(left[0]["x0"]) > first + (gutter - first) / 4
+            and float(right[-1]["x1"]) < last - (last - gutter) / 4
+        )
+        if len(left) + len(right) < len(row) or centred:  # crosses the gutter, or a centred title
+            found.extend(_split_at_gaps(row))
+            continue
+        for side in (left, right):
+            if side:
+                found.extend(_split_at_gaps(side))
+    return found, gutter
 
 
-def _reading_order(lines: list[Line], width: float) -> list[Line]:
-    """Top to bottom; on a two-column page, the left column before the right one."""
-    mid = width / 2
-    left = [ln for ln in lines if ln.x1 <= mid + 4]
-    right = [ln for ln in lines if ln.x0 >= mid - 4]
-    if len(lines) < 8 or min(len(left), len(right)) < 0.3 * len(lines):
-        return sorted(lines, key=lambda ln: (round(ln.top), ln.x0))
-    columns = {id(ln) for ln in left + right}
-    spanning = [ln for ln in lines if id(ln) not in columns]
-    body_top = min(ln.top for ln in left + right)
-    above = [ln for ln in spanning if ln.top < body_top]
-    below = [ln for ln in spanning if ln.top >= body_top]
-    by_top: Callable[[Line], float] = lambda ln: ln.top  # noqa: E731
-    return (
-        sorted(above, key=by_top)
-        + sorted(left, key=by_top)
-        + sorted(right, key=by_top)
-        + sorted(below, key=by_top)
-    )
+def _reading_order(lines: list[Line], gutter: float | None) -> list[Line]:
+    """Top to bottom; between full-width lines, the left column before the right one."""
+    by_top: Callable[[Line], tuple[float, float]] = lambda ln: (round(ln.top), ln.x0)  # noqa: E731
+    if gutter is None:
+        return sorted(lines, key=by_top)
+    ordered: list[Line] = []
+    left: list[Line] = []
+    right: list[Line] = []
+    for line in sorted(lines, key=by_top):
+        if line.x1 <= gutter + 1:
+            left.append(line)
+        elif line.x0 >= gutter - 1:
+            right.append(line)
+        else:  # a title, a figure caption or a footer across both columns
+            ordered += left + right + [line]
+            left, right = [], []
+    return ordered + left + right
 
 
 def _heading_levels(sizes: list[float], body: float) -> dict[float, int]:
@@ -231,21 +298,27 @@ def convert(
                 else:
                     result.pages.append(Page(index + 1, ""))
                 continue
-            found = page.find_tables()
-            boxes = [cast(tuple[float, float, float, float], t.bbox) for t in found]
+            tables: list[tuple[tuple[float, float, float, float], list[list[str]]]] = []
+            for table in page.find_tables():
+                rows = clean_rows(cast(list[list[object]], table.extract()))
+                if len(rows) >= 2 and len(rows[0]) >= 2:
+                    tables.append((cast(tuple[float, float, float, float], table.bbox), rows))
+            tables += [
+                (box, rows)
+                for box, raw in ruled_tables(page, [b for b, _ in tables])
+                if len(rows := clean_rows(cast(list[list[object]], raw))) >= 2 and len(rows[0]) >= 2
+            ]
+            boxes = [b for b, _ in tables]
             blocks = _paragraphs(
-                _reading_order(_lines(page, lambda o, b=boxes: not _inside(o, b)), float(page.width)),
+                _reading_order(*_lines(page, lambda o, b=boxes: not _inside(o, b))),
                 body,
                 levels,
             )
-            for table in sorted(found, key=lambda t: float(t.bbox[1])):
-                rows = clean_rows(cast(list[list[object]], table.extract()))
-                if len(rows) >= 2 and len(rows[0]) >= 2:
-                    result.tables.append(Table(index + 1, rows))
-                    # Text keeps its reading order; a table goes before the first text below it.
-                    top = float(table.bbox[1])
-                    at = next((i for i, (t, _) in enumerate(blocks) if t > top), len(blocks))
-                    blocks.insert(at, (top, table_markdown(rows)))
+            for box, rows in sorted(tables, key=lambda t: t[0][1]):
+                result.tables.append(Table(index + 1, rows))
+                # Text keeps its reading order; a table goes before the first text below it.
+                at = next((i for i, (t, _) in enumerate(blocks) if t > box[1]), len(blocks))
+                blocks.insert(at, (box[1], table_markdown(rows)))
             result.pages.append(Page(index + 1, join_blocks([text for _, text in blocks])))
     if not any(p.markdown.strip() for p in result.pages):
         result.status = DocStatus.EMPTY

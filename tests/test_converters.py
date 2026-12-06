@@ -10,6 +10,8 @@ from doc_to_markdown.models import DocStatus
 from tests.helpers import (
     PRICING_HTML,
     deck_pptx,
+    form_pdf,
+    paper_pdf,
     policy_docx,
     report_pdf,
     sales_xlsx,
@@ -126,3 +128,24 @@ def test_text_and_empty_files(tmp_path: Path) -> None:
     assert convert(path, "text", "t.txt", Options()).markdown == "# Notes\n\nplain"
     path.write_text("   ")
     assert convert(path, "text", "t.txt", Options()).status is DocStatus.EMPTY
+
+
+def test_narrow_columns_a_centred_title_and_a_rules_only_table(tmp_path: Path) -> None:
+    done = convert(paper_pdf(tmp_path / "p.pdf"), "pdf", "p.pdf", Options())
+    text = done.markdown
+    assert "# Field Notes on Tides" in text
+    assert "Ana Lee" in text, "a centred name is not split at the gutter"
+    assert text.index("WEST29") < text.index("EAST00"), "the left column is read before the right one"
+    assert "WEST00 " in text and "EAST00" not in text.split("WEST01")[0], "lines are not mixed across columns"
+    assert done.tables[-1].rows == [
+        ["Country", "Population (millions)", "Capital"],
+        ["Austria", "8.9", "Vienna"],
+        ["Czech Republic", "10.7", "Prague"],
+        ["Denmark", "5.8", "Copenhagen"],
+    ], "a table ruled only across is read by its columns; a space inside a cell is not a column"
+    assert text.count("Copenhagen") == 1, "table text is not repeated as prose"
+
+
+def test_labels_and_values_are_not_two_columns(tmp_path: Path) -> None:
+    text = convert(form_pdf(tmp_path / "f.pdf"), "pdf", "f.pdf", Options()).markdown
+    assert text.index("Field 0") < text.index("value number 0") < text.index("Field 1")

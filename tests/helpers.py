@@ -161,6 +161,58 @@ def two_column_pdf(path: Path) -> Path:
     return path
 
 
+def paper_pdf(path: Path) -> Path:
+    """A LaTeX-like page: a centred title, two columns 10 points apart, then a table ruled
+    only above, under its header and at the bottom (booktabs)."""
+    from reportlab.pdfgen import canvas as pdf_canvas
+
+    width, height = letter
+    page = pdf_canvas.Canvas(str(path), pagesize=letter)
+    page.setFont("Helvetica-Bold", 16)
+    page.drawCentredString(width / 2, height - 60, "Field Notes on Tides")
+    page.setFont("Helvetica", 10)
+    page.drawCentredString(width / 2, height - 80, "Ana Lee")
+    left, gap = 72.0, 10.0
+    column = (width - 2 * left - gap) / 2
+    words = "lorem ipsum dolor sit amet consectetur adipiscing elit sed".split()
+    for side, name in ((left, "WEST"), (left + column + gap, "EAST")):
+        for row in range(30):
+            line, n = f"{name}{row:02d}", row
+            while page.stringWidth(f"{line} {words[n % len(words)]}", "Helvetica", 10) < column:
+                line, n = f"{line} {words[n % len(words)]}", n + 1
+            page.drawString(side, height - 110 - 12 * row, line)
+    top = height - 500
+    page.setLineWidth(0.8)
+    for y in (top, top - 16, top - 76):
+        page.line(left, y, width - left, y)
+    page.setFont("Helvetica-Bold", 10)
+    for x, label in ((left + 4, "Country"), (left + 140, "Population (millions)"), (left + 300, "Capital")):
+        page.drawString(x, top - 12, label)
+    page.setFont("Helvetica", 10)
+    for n, (country, people, capital) in enumerate(
+        (("Austria", "8.9", "Vienna"), ("Czech Republic", "10.7", "Prague"), ("Denmark", "5.8", "Copenhagen"))
+    ):
+        y = top - 30 - 16 * n
+        for x, value in ((left + 4, country), (left + 140, people), (left + 300, capital)):
+            page.drawString(x, y, value)
+    page.save()
+    return path
+
+
+def form_pdf(path: Path) -> Path:
+    """Labels on the left and values on the right: one column, not two."""
+    from reportlab.pdfgen import canvas as pdf_canvas
+
+    width, height = letter
+    page = pdf_canvas.Canvas(str(path), pagesize=letter)
+    page.setFont("Helvetica", 10)
+    for row in range(30):
+        page.drawString(72, height - 72 - 14 * row, f"Field {row}")
+        page.drawString(width / 2 + 20, height - 72 - 14 * row, f"value number {row} for the record")
+    page.save()
+    return path
+
+
 def scan_image(lines: list[str]) -> Image.Image:
     image = Image.new("RGB", (1700, 2200), "white")
     draw = ImageDraw.Draw(image)

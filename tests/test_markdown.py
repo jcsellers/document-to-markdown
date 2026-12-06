@@ -67,3 +67,31 @@ def test_text_formats_count_one_page_per_3000_characters() -> None:
     assert billable_pages(Converted("docx", pages=[Page(1, "x" * 6001)])) == 3
     assert billable_pages(Converted("html", pages=[Page(1, "")])) == 1
     assert billable_pages(Converted("pdf", pages=[Page(n, "x") for n in range(1, 5)])) == 4
+
+
+def test_rows_stacked_in_ruled_cells_are_split() -> None:
+    from doc_to_markdown.markdown import clean_rows
+
+    stacked = [["State", "Permit", "Handgun"], ["Alabama\nAlaska", "18,870\n209", "23,022\n3,062"]]
+    assert clean_rows(stacked) == [
+        ["State", "Permit", "Handgun"],
+        ["Alabama", "18,870", "23,022"],
+        ["Alaska", "209", "3,062"],
+    ]
+    wrapped = [["Name", "Note", "Qty"], ["Widget", "ships in\ntwo days", "4"]]
+    assert clean_rows(wrapped)[1] == ["Widget", "ships in two days", "4"], (
+        "text that wraps in one cell stays one row"
+    )
+
+
+def test_ocr_paragraphs_are_rejoined_and_bullets_become_a_list() -> None:
+    from doc_to_markdown.ocr import _paragraphs  # pyright: ignore[reportPrivateUsage]
+
+    text = (
+        "Features include it is\n\nextremely fast:\n\n\u00a9 One track\n\u00a2 Two tracks\n\n\u00a9 2024 Acme"
+    )
+    assert (
+        _paragraphs(text)
+        == "Features include it is extremely fast:\n\n- One track\n- Two tracks\n\n\u00a9 2024 Acme"
+    )
+    assert _paragraphs("\u00a9 Acme Corp") == "\u00a9 Acme Corp", "one mark alone is not a list"

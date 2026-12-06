@@ -42,9 +42,28 @@ def table_markdown(rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+def unstack(rows: list[list[object]]) -> list[list[object]]:
+    """A row whose filled cells each hold the same number of lines is that many rows.
+
+    Tables ruled every few rows (government statistics) come out of the PDF
+    with several data rows stacked in one cell. Three or more filled cells
+    must agree, so a row whose text merely wraps stays one row.
+    """
+    out: list[list[object]] = []
+    for row in rows:
+        parts = [str(c).split("\n") if c not in (None, "") else None for c in row]
+        counts = {len(p) for p in parts if p is not None}
+        filled = sum(1 for p in parts if p is not None)
+        if filled >= 3 and len(counts) == 1 and (n := counts.pop()) > 1:
+            out.extend([p[i] if p is not None else "" for p in parts] for i in range(n))
+        else:
+            out.append(row)
+    return out
+
+
 def clean_rows(rows: list[list[object]]) -> list[list[str]]:
-    """Cells as text, with rows and columns that are empty throughout dropped."""
-    text = [[cell(c) for c in r] for r in rows]
+    """Cells as text, with stacked rows split and rows and columns that are empty throughout dropped."""
+    text = [[cell(c) for c in r] for r in unstack(rows)]
     text = [r for r in text if any(r)]
     if not text:
         return []
