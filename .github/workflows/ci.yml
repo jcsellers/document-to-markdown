@@ -27,7 +27,7 @@ jobs:
         with:
           enable-cache: true
       # OCR tests read real scans: Tesseract with English, and the font the tests draw them in.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-osd tesseract-ocr-eng fonts-dejavu-core
       - run: uv sync --frozen
       # Exactly the local gate, so "green locally" and "green in CI" mean the same thing.
       - run: make verify

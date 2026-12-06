@@ -3,7 +3,7 @@ FROM apify/actor-python:3.12
 # Tesseract reads scanned pages and images; the language packs listed are the ones ocrLanguages offers.
 USER root
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng tesseract-ocr-deu \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-osd tesseract-ocr-eng tesseract-ocr-deu \
        tesseract-ocr-fra tesseract-ocr-spa tesseract-ocr-ita tesseract-ocr-por tesseract-ocr-nld \
        tesseract-ocr-pol tesseract-ocr-rus tesseract-ocr-tur tesseract-ocr-jpn tesseract-ocr-chi-sim \
        tesseract-ocr-chi-tra tesseract-ocr-kor tesseract-ocr-ara tesseract-ocr-hin tesseract-ocr-vie \

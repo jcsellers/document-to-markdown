@@ -24,6 +24,18 @@ LANGUAGES = (  # installed in the Docker image
 MAX_IMAGE_PIXELS = 60_000_000  # about 7,700 x 7,700: larger is downscaled before reading
 
 
+GARBLED = 0.75  # below this share of word-like tokens, the page is tried at other orientations
+WORDLIKE = re.compile(r"^[^\W\d_]{2,}[.,;:!?)\u2019']*$")
+
+
+def readable_share(text: str) -> float:
+    """Share of tokens that look like words, a cheap test for OCR that read noise."""
+    tokens = text.split()
+    if not tokens:
+        return 0.0
+    return sum(1 for t in tokens if WORDLIKE.match(t)) / len(tokens)
+
+
 # Tesseract reads a printed bullet as one of these. Taken as a bullet only before
 # a capital letter, and only when a page has two or more, so "e Bay" or a lone
 # "\u00a9 2024" stays text.
@@ -64,7 +76,19 @@ def read_image(picture: Image.Image, languages: str) -> str:
         image = image.resize((int(image.width * scale), int(image.height * scale)))
     if image.mode not in ("RGB", "L"):
         image = image.convert("RGB")
-    return _paragraphs(str(cast(Any, pytesseract).image_to_string(image, lang=languages)))
+    tesseract = cast(Any, pytesseract)
+    text = str(tesseract.image_to_string(image, lang=languages))
+    if readable_share(text) < GARBLED:
+        # Text that reads as noise is often a page scanned sideways or upside down.
+        try:
+            angle = int(tesseract.image_to_osd(image, output_type=tesseract.Output.DICT)["rotate"])
+        except (pytesseract.TesseractError, KeyError, ValueError):
+            angle = 0
+        if angle:
+            turned = str(tesseract.image_to_string(image.rotate(-angle, expand=True), lang=languages))
+            if readable_share(turned) > readable_share(text):
+                text = turned
+    return _paragraphs(text)
 
 
 def pdf_page(path: Path, index: int, languages: str) -> str:

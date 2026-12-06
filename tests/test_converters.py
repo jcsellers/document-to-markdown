@@ -149,3 +149,26 @@ def test_narrow_columns_a_centred_title_and_a_rules_only_table(tmp_path: Path) -
 def test_labels_and_values_are_not_two_columns(tmp_path: Path) -> None:
     text = convert(form_pdf(tmp_path / "f.pdf"), "pdf", "f.pdf", Options()).markdown
     assert text.index("Field 0") < text.index("value number 0") < text.index("Field 1")
+
+
+def test_an_upside_down_scan_is_turned_before_reading(tmp_path: Path) -> None:
+    lines = [
+        "The quarterly report covers sales in every region.",
+        "Revenue grew in the north and the west this year.",
+        "Costs fell because the new warehouse opened early.",
+        "The board approved the budget for the coming year.",
+        "Hiring will continue in the second half of the year.",
+    ]
+    path = tmp_path / "u.png"
+    scan_image(lines).rotate(180).save(path)
+    text = convert(path, "image", "u.png", Options()).markdown
+    assert "quarterly report covers sales" in text
+    assert "approved the budget" in text
+
+
+def test_readable_share_tells_words_from_noise() -> None:
+    from doc_to_markdown.ocr import readable_share
+
+    assert readable_share("The board approved the budget.") == 1.0
+    assert readable_share("") == 0.0
+    assert readable_share("8E3 £5% gE: 2Z ;;") < 0.3
