@@ -23,6 +23,7 @@ from typing import Any, cast
 import pdfplumber
 from pdfminer.pdfdocument import PDFPasswordIncorrect
 
+from doc_to_markdown.fastpage import fast_pages
 from doc_to_markdown.markdown import clean_rows, join_blocks, table_markdown, unhyphenate
 from doc_to_markdown.models import Converted, DocStatus, Page, Table
 from doc_to_markdown.ruled import ruled_tables
@@ -296,7 +297,9 @@ def convert(
         info: Any = getattr(document, "metadata", None)
         result.metadata = _metadata(cast(dict[str, Any], info or {}))
         result.page_count = len(document.pages)
-        selected = [(i, p) for i, p in enumerate(document.pages) if wanted(i + 1)]
+        selected: list[tuple[int, Any]] = [(i, p) for i, p in enumerate(document.pages) if wanted(i + 1)]
+        fast = fast_pages(path, password, [i for i, _ in selected])
+        selected = [(i, fast.get(i, p)) for i, p in selected]
         sizes = Counter(
             round(float(c.get("size", 0)), 1)
             for _, p in selected[:20]
