@@ -25,9 +25,9 @@ a RAG pipeline.
   apart), words split across lines rejoined, and running headers, footers
   and page numbers removed.
 - **OCR only where it is needed, at a fraction of the price.** Only pages with
-  no text layer are read by OCR, and they cost **$3 per 1,000 pages**. Pages
-  scanned upside down or sideways are turned before reading, sentences
-  Tesseract breaks are rejoined, and printed bullets become a list.
+  no text layer are read by OCR, and they cost **$5 per 1,000 pages**, a third
+  of the next OCR actor's price. Pages scanned upside down or sideways are
+  turned before reading, sentences Tesseract breaks are rejoined, and printed bullets become a list.
 - **Built for agents.** Every row has a `tokens` estimate, so an agent can budget
   its context before reading. Files can be sent inline as base64, which suits an
   agent that already holds the file. Optional `chunks` for RAG.
@@ -50,8 +50,8 @@ off for everyone.
 | Scans (6 pages) | all 6 read; upside-down pages turned | 3 of 6 read; the turned pages came out as noise | no OCR: the 3 scanned files returned no text |
 | Bullets in scans | a Markdown list | `©`, `®` and `¢` symbols | none |
 | Run time on Apify | 72 s at 2 GB (59 s of it the 4-page turned scan) | 74 s at 4 GB | 3 s (no OCR) |
-| Price for this test | $0.03 (6 documents, 6 OCR pages) | $0.14 (with 4 start events at 4 GB) | $0.014 for the 3 it read |
-| Price per 1,000 PDFs (+1,000 OCR pages) | $2 (+$3) | $5 (+$15, + proxy MB) | $3 (no OCR) |
+| Price for this test | $0.042 (6 documents, 6 OCR pages) | $0.14 (with 4 start events at 4 GB) | $0.014 for the 3 it read |
+| Price per 1,000 PDFs (+1,000 OCR pages) | $2 (+$5) | $5 (+$15, + proxy MB) | $3 (no OCR) |
 
 The numbers above are from those runs; the price rows use each Actor's
 published per-event prices.
@@ -103,9 +103,9 @@ Pay per event: you pay only for documents converted.
 |---|---|
 | Document converted (includes its first 20 pages) | **$2 per 1,000 documents** |
 | Each page beyond the first 20 | $0.10 per 1,000 pages |
-| Each page read by OCR | $3 per 1,000 pages |
+| Each page read by OCR | $5 per 1,000 pages |
 
-A 10-page PDF costs $0.002; a 100-page PDF $0.01; a 10-page scan $0.032. A Word
+A 10-page PDF costs $0.002; a 100-page PDF $0.01; a 10-page scan $0.052. A Word
 file or web page counts one page per 3,000 characters.
 
 **Never charged:** documents that could not be fetched or read, empty documents,
