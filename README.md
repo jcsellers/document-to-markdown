@@ -180,6 +180,14 @@ is converted from the single copy it downloaded. Old binary Office files (.doc,
 - **Your files stay yours.** Documents are converted in the run's own container
   and deleted when converted. Nothing is sent anywhere else.
 
+## Works well with
+
+- [Merge, Dedupe & SQL over Datasets](https://apify.com/fabricable_steel/sql-query-files): query the tables this actor pulls out of PDFs and spreadsheets with SQL.
+- [RSS & Podcast Feed Reader](https://apify.com/fabricable_steel/feed-monitor): pick up new reports from a feed, then convert them here.
+- [Website Change Monitor](https://apify.com/fabricable_steel/website-change-monitor): get told when a document page changes.
+
+All of them follow the same rules: robots.txt respected, our own name on every request, and you pay only for results.
+
 ## FAQ
 
 **How accurate is OCR?** It uses Tesseract at 200 dpi: very good on clean scans
