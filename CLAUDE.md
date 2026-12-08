@@ -65,6 +65,17 @@ feature that needs it, never to make a test pass.
   spending check covers all its charges together (`Sink.can_afford`).
 - All pinned in `tests/test_run.py`.
 
+## Shared code
+
+The run deadline and the other modules every actor shares (memory store,
+collapse guard, batched delivery, the access-rule client pieces, per-site
+pacing) live in `jcsellers/storewatch-core`, pinned in `pyproject.toml` to a
+release commit's archive. Fix them there, with a test, and move actors to the
+new commit with its `scripts/bump.py`; never copy one back in. Shared setup
+files (CI, dependency audit, Dependabot, pre-commit) come from its `template/`;
+its `scripts/sync_template.py` reports drift. Files this repo keeps as its own
+are listed in `.template-keep`.
+
 ## Before you push
 
 Run `make verify`. CI runs exactly that: pre-commit hooks, strict pyright on

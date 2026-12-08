@@ -17,8 +17,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol, cast
 
+from storewatch.deadline import RESERVE_SECONDS, TIMEOUT_REASON
+
 from doc_to_markdown.convert import Options, billable_pages, convert, page_filter
-from doc_to_markdown.deadline import RESERVE_SECONDS, TIMEOUT_REASON
 from doc_to_markdown.detect import detect
 from doc_to_markdown.markdown import chunks, tokens
 from doc_to_markdown.models import Converted, DocStatus, InputError, SourceStatus

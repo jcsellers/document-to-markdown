@@ -10,8 +10,8 @@ from typing import Any, cast
 
 import httpx
 from apify import Actor
+from storewatch.deadline import platform_time_left
 
-from doc_to_markdown.deadline import platform_time_left
 from doc_to_markdown.http import Robots, apify_download, download, make_client, real_sleep, robots_for
 from doc_to_markdown.models import Download
 from doc_to_markdown.run import InputError, parse_input, run

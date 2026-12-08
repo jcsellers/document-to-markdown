@@ -1,0 +1,2 @@
+# CI installs Tesseract and a font for the OCR tests.
+.github/workflows/ci.yml
