@@ -197,3 +197,37 @@ def test_one_column_of_repeated_phrases_is_not_two_columns(tmp_path: Path) -> No
     )
     text = convert(path, "pdf", "r.pdf", Options()).markdown
     assert "steady steady" not in text and "growth. growth." not in text
+
+
+def test_scanned_pages_read_side_by_side_keep_their_order(tmp_path: Path) -> None:
+    import threading
+    import time
+
+    from doc_to_markdown import pdf
+
+    scan = scanned_pdf(tmp_path / "s.pdf", pages=4)
+    active = peak = 0
+    lock = threading.Lock()
+
+    def slow_ocr(_path: Path, index: int) -> str:
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.05 * (4 - index))  # the first page finishes last
+        with lock:
+            active -= 1
+        return f"page {index + 1} text"
+
+    done = pdf.convert(scan, lambda _n: True, slow_ocr, max_ocr_pages=10, ocr_workers=3)
+    assert [p.markdown for p in done.pages] == [f"page {n} text" for n in range(1, 5)]
+    assert all(p.ocr for p in done.pages) and peak == 3
+    capped = pdf.convert(scan, lambda _n: True, slow_ocr, max_ocr_pages=2, ocr_workers=3)
+    assert [p.markdown for p in capped.pages] == ["page 1 text", "page 2 text", "", ""]
+
+
+def test_ocr_workers_follow_the_cores_memory_buys() -> None:
+    from doc_to_markdown.ocr import workers
+
+    assert workers({}) == 1 and workers({"ACTOR_MEMORY_MBYTES": "2048"}) == 1
+    assert workers({"ACTOR_MEMORY_MBYTES": "8192"}) == 2 and workers({"ACTOR_MEMORY_MBYTES": "x"}) == 1

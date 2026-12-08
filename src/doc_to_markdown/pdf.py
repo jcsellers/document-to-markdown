@@ -14,6 +14,7 @@ import math
 import re
 from collections import Counter
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime
 from itertools import pairwise
@@ -299,8 +300,10 @@ def convert(
     ocr: Ocr | None,
     max_ocr_pages: int,
     password: str = "",
+    ocr_workers: int = 1,
 ) -> Converted:
-    """``wanted(n)`` says whether 1-based page ``n`` is converted; ``ocr`` None means no OCR."""
+    """``wanted(n)`` says whether 1-based page ``n`` is converted; ``ocr`` None means no OCR.
+    Scanned pages are read ``ocr_workers`` at a time, in page order in the result."""
     try:
         document = pdfplumber.open(path, password=password or None)
     except Exception as exc:  # pdfminer raises many unrelated types for a damaged file
@@ -327,13 +330,12 @@ def convert(
         )
         body = sizes.most_common(1)[0][0] if sizes else 10.0
         levels = _heading_levels(list(sizes), body)
-        ocr_used = 0
+        scans: list[tuple[int, int]] = []  # (position in result.pages, page index) to OCR
         for index, page in selected:
             if len(page.chars) < MIN_TEXT_CHARS:
-                if ocr is not None and ocr_used < max_ocr_pages:
-                    text = ocr(path, index).strip()
-                    ocr_used += 1
-                    result.pages.append(Page(index + 1, text, ocr=True))
+                if ocr is not None and len(scans) < max_ocr_pages:
+                    scans.append((len(result.pages), index))
+                    result.pages.append(Page(index + 1, "", ocr=True))
                 else:
                     result.pages.append(Page(index + 1, ""))
                 continue
@@ -359,6 +361,16 @@ def convert(
                 at = next((i for i, (t, _) in enumerate(blocks) if t > box[1]), len(blocks))
                 blocks.insert(at, (box[1], table_markdown(rows)))
             result.pages.append(Page(index + 1, join_blocks([text for _, text in blocks])))
+    if ocr is not None and scans:
+        read = ocr
+
+        def one(scan: tuple[int, int]) -> str:
+            return read(path, scan[1]).strip()
+
+        with ThreadPoolExecutor(max_workers=max(1, ocr_workers)) as pool:
+            texts = list(pool.map(one, scans))
+        for (position, index), text in zip(scans, texts, strict=True):
+            result.pages[position] = Page(index + 1, text, ocr=True)
     if not any(p.markdown.strip() for p in result.pages):
         result.status = DocStatus.EMPTY
         result.reason = (

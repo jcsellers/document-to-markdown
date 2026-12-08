@@ -6,7 +6,10 @@ text, and about half the time of 300 dpi. Text comes back in paragraphs.
 
 from __future__ import annotations
 
+import os
 import re
+import threading
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any, cast
 
@@ -91,14 +94,28 @@ def read_image(picture: Image.Image, languages: str) -> str:
     return _paragraphs(text)
 
 
-def pdf_page(path: Path, index: int, languages: str) -> str:
-    document = pypdfium2.PdfDocument(path)
+_PDFIUM = threading.Lock()  # PDFium is not thread-safe: one render at a time, OCR side by side
+
+
+def workers(env: Mapping[str, str] = os.environ) -> int:
+    """Pages to OCR side by side: Apify gives a run one core per 4 GB of memory."""
     try:
-        page: Any = document[index]
-        bitmap: Any = page.render(scale=DPI / 72)
-        return read_image(bitmap.to_pil(), languages)
-    finally:
-        document.close()
+        memory = int(env.get("ACTOR_MEMORY_MBYTES", "") or 0)
+    except ValueError:
+        memory = 0
+    return max(1, memory // 4096)
+
+
+def pdf_page(path: Path, index: int, languages: str) -> str:
+    with _PDFIUM:
+        document = pypdfium2.PdfDocument(path)
+        try:
+            page: Any = document[index]
+            bitmap: Any = page.render(scale=DPI / 72)
+            image = bitmap.to_pil()
+        finally:
+            document.close()
+    return read_image(image, languages)
 
 
 def convert_image(path: Path, languages: str, max_pages: int) -> Converted:

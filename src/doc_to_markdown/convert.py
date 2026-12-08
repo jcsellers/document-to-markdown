@@ -58,7 +58,12 @@ def convert(path: Path, fmt: str, name: str, options: Options) -> Converted:
             return ocr.pdf_page(file, index, languages)
 
         result = pdf.convert(
-            path, options.wanted, read_page if options.ocr else None, options.max_ocr_pages, options.password
+            path,
+            options.wanted,
+            read_page if options.ocr else None,
+            options.max_ocr_pages,
+            options.password,
+            ocr.workers(),
         )
     elif fmt == "image":
         if not options.ocr:
