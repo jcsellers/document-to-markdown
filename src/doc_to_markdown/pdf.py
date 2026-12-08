@@ -10,6 +10,7 @@ buyer allows it, and only those pages count as OCR pages.
 
 from __future__ import annotations
 
+import math
 import re
 from collections import Counter
 from collections.abc import Callable
@@ -81,6 +82,24 @@ def _word_gap(words: list[dict[str, Any]]) -> float:
     return median(gaps) if gaps else 3.0
 
 
+def _crossings(spans: list[tuple[float, float]], xs: range) -> dict[int, int]:
+    """For each whole x in xs, how many spans have a < x < b: one pass, not one count per word per x."""
+    lo, hi = xs.start, xs.stop  # xs is a step-1 range
+    delta = [0] * (hi - lo + 1)
+    for a, b in spans:
+        first = max(math.floor(a) + 1, lo)  # smallest whole x above a
+        last = min(math.ceil(b) - 1, hi - 1)  # largest whole x below b
+        if first <= last:
+            delta[first - lo] += 1
+            delta[last - lo + 1] -= 1
+    counts: dict[int, int] = {}
+    running = 0
+    for x in xs:
+        running += delta[x - lo]
+        counts[x] = running
+    return counts
+
+
 def _gutter(words: list[dict[str, Any]], width: float) -> float | None:
     """The x of a column gutter: a vertical strip near the middle that body text never crosses.
 
@@ -93,7 +112,7 @@ def _gutter(words: list[dict[str, Any]], width: float) -> float | None:
         return None
     spans = [(float(w["x0"]), float(w["x1"])) for w in words]
     candidates = range(int(width * 0.3), int(width * 0.7) + 1)
-    crossing = {x: sum(1 for a, b in spans if a < x < b) for x in candidates}
+    crossing = _crossings(spans, candidates)
     allowed = len(words) * 0.03  # titles and captions may cross it
     runs: list[list[int]] = []
     for x in candidates:
