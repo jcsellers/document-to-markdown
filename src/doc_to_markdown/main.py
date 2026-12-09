@@ -11,6 +11,7 @@ from typing import Any, cast
 import httpx
 from apify import Actor
 from storewatch.deadline import platform_time_left
+from storewatch.startup import bounded, started
 
 from doc_to_markdown.http import Robots, apify_download, download, make_client, real_sleep, robots_for
 from doc_to_markdown.models import Download
@@ -63,10 +64,10 @@ class ApifySink:
 
 
 async def main() -> None:
-    async with Actor:
+    async with started(Actor):
         api_base = os.environ.get("APIFY_API_PUBLIC_BASE_URL") or "https://api.apify.com"
         try:
-            params = parse_input(await Actor.get_input(), api_base)
+            params = parse_input(await bounded(Actor.get_input, "Reading the input"), api_base)
         except InputError as exc:
             await Actor.fail(status_message=str(exc))
             return

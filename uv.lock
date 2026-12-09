@@ -746,7 +746,7 @@ requires-dist = [
     { name = "pytesseract", specifier = ">=0.3.13" },
     { name = "python-docx", specifier = ">=1.1.2" },
     { name = "python-pptx", specifier = ">=1.0.2" },
-    { name = "storewatch-core", url = "https://github.com/jcsellers/storewatch-core/archive/79717e6512ac2ffb059496dbd30dfa918a3307dc.tar.gz" },
+    { name = "storewatch-core", url = "https://github.com/jcsellers/storewatch-core/archive/16cf11927ff4f41ff32f22504cd2ca781db4a930.tar.gz" },
     { name = "trafilatura", specifier = ">=2.0.0" },
 ]
 
@@ -2349,17 +2349,19 @@ wheels = [
 
 [[package]]
 name = "storewatch-core"
-version = "0.2.0"
-source = { url = "https://github.com/jcsellers/storewatch-core/archive/79717e6512ac2ffb059496dbd30dfa918a3307dc.tar.gz" }
+version = "0.4.1"
+source = { url = "https://github.com/jcsellers/storewatch-core/archive/16cf11927ff4f41ff32f22504cd2ca781db4a930.tar.gz" }
 dependencies = [
+    { name = "apify" },
     { name = "apify-client" },
     { name = "httpx" },
     { name = "protego" },
 ]
-sdist = { hash = "sha256:dfa79670be8f78bcdc9d16fa0cd09ccba36065452382a0028b2adb5f53077ac6" }
+sdist = { hash = "sha256:a6cceba9b065462595d4bf68a88bed4b8eeb6cf8f5c84072af002cc222ef86cc" }
 
 [package.metadata]
 requires-dist = [
+    { name = "apify", specifier = ">=4.3.0" },
     { name = "apify-client", specifier = ">=2.0" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "protego", specifier = ">=0.4" },
