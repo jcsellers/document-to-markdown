@@ -5,6 +5,11 @@ taken out. Scanned pages are read by OCR in 17 languages. Ask for chunks and
 every chunk comes with its page numbers and the heading it sits under, ready for
 a RAG pipeline.
 
+> **Try it free:** press **Start**: the example input returns real results in
+> under 10 seconds. Apify's free plan ($5 of usage a month) covers about
+> **2,500 documents** of up to 20 pages a month with this Actor, and anything
+> that fails or is refused is never charged.
+
 > **No proxies, no logins, no tricks.** Links are read only where the site's
 > robots.txt lets any bot read them, under this Actor's own name. A document that
 > cannot be read is reported with the reason and never charged.
