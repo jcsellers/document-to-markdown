@@ -11,7 +11,7 @@
       "sectionCaption": "Documents",
       "description": "One link per line: a PDF, .docx, .pptx, .xlsx, .csv, .html, .txt or image file, a web page, or an Apify key-value store record. Duplicates are read once.",
       "prefill": [
-        "https://raw.githubusercontent.com/jcsellers/document-to-markdown/main/samples/quarterly-report.pdf"
+        "https://api.apify.com/v2/key-value-stores/fabricable_steel~storewatch-samples/records/quarterly-report.pdf"
       ]
     },
     "base64Documents": {

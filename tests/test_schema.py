@@ -14,11 +14,15 @@ ACTOR = json.loads((ROOT / ".actor" / "actor.json").read_text())
 DATASET = json.loads((ROOT / ".actor" / "dataset_schema.json").read_text())
 
 
-def test_the_prefill_is_a_valid_input_and_reads_the_sample_in_this_repo() -> None:
+def test_the_prefill_reads_this_repos_sample_from_the_public_samples_store() -> None:
+    """Through Apify's API (the store is readable by name), so no link names the owner."""
     prefill = {k: v["prefill"] for k, v in INPUT["properties"].items() if "prefill" in v}
     params = parse_input(prefill)
     (source,) = params.sources
-    assert source.url.endswith("/samples/quarterly-report.pdf")
+    assert source.via_api
+    assert source.url.endswith(
+        "/key-value-stores/fabricable_steel~storewatch-samples/records/quarterly-report.pdf"
+    )
     assert (ROOT / "samples" / "quarterly-report.pdf").exists()
 
 
