@@ -21,9 +21,9 @@ from storewatch.deadline import RESERVE_SECONDS, TIMEOUT_REASON
 
 from doc_to_markdown.convert import Options, billable_pages, convert, page_filter
 from doc_to_markdown.detect import detect
+from doc_to_markdown.languages import ALL as OCR_LANGUAGES
 from doc_to_markdown.markdown import chunks, tokens
 from doc_to_markdown.models import Converted, DocStatus, InputError, SourceStatus
-from doc_to_markdown.ocr import LANGUAGES
 from doc_to_markdown.sources import Reader, Source, fetch_one, url_source
 
 DOCUMENT_EVENT = "document"
@@ -98,9 +98,12 @@ def parse_input(raw: dict[str, Any] | None, api_base: str = "https://api.apify.c
         raise InputError(f"At most {MAX_DOCUMENTS:,} documents per run; split the list.")
     languages: Any = data.get("ocrLanguages") or ["eng"]
     if not isinstance(languages, list) or not all(
-        lang in LANGUAGES for lang in cast(list[object], languages)
+        lang in OCR_LANGUAGES for lang in cast(list[object], languages)
     ):
-        raise InputError(f'"ocrLanguages" must be a list from: {", ".join(LANGUAGES)}.')
+        raise InputError(
+            '"ocrLanguages" must be a list of Tesseract language codes, such as eng, deu, fra or chi_sim '
+            "(see the README for all of them)."
+        )
     pages = str(data.get("pages") or "")
     wanted = page_filter(pages)
     if wanted is None:

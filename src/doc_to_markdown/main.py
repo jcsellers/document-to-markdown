@@ -13,6 +13,7 @@ from apify import Actor
 from storewatch.deadline import platform_time_left
 from storewatch.startup import bounded, started
 
+from doc_to_markdown import languages
 from doc_to_markdown.http import Robots, apify_download, download, make_client, real_sleep, robots_for
 from doc_to_markdown.models import Download
 from doc_to_markdown.run import InputError, parse_input, run
@@ -74,9 +75,18 @@ async def main() -> None:
         Actor.log.info("Converting %d document(s)", len(params.sources))
         with tempfile.TemporaryDirectory() as tmp:
             async with make_client() as client:
+                reader = ApifyReader(client, api_base)
+                try:
+                    folder = Path(tmp) / "tessdata"
+                    languages.use(
+                        await languages.prepare(params.options.languages, folder, languages.fetcher(reader))
+                    )
+                except languages.LanguageError as exc:
+                    await Actor.fail(status_message=f"Not charged: {exc}")
+                    return
                 summary = await run(
                     params,
-                    ApifyReader(client, api_base),
+                    reader,
                     ApifySink(),
                     Path(tmp),
                     time_left=platform_time_left(),

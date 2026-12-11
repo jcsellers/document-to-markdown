@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from doc_to_markdown.languages import ALL
 from doc_to_markdown.ocr import LANGUAGES
 from doc_to_markdown.run import MAX_DOCUMENTS, parse_input
 
@@ -26,8 +27,10 @@ def test_the_prefill_reads_this_repos_sample_from_the_public_samples_store() -> 
     assert (ROOT / "samples" / "quarterly-report.pdf").exists()
 
 
-def test_the_languages_offered_are_the_languages_installed() -> None:
-    assert INPUT["properties"]["ocrLanguages"]["items"]["enum"] == list(LANGUAGES)
+def test_every_language_is_offered_and_the_built_in_ones_are_installed() -> None:
+    offered = INPUT["properties"]["ocrLanguages"]["items"]["enum"]
+    assert sorted(offered) == sorted(ALL)
+    assert offered[: len(LANGUAGES)] == list(LANGUAGES)  # the built-in ones first
     dockerfile = (ROOT / ".actor" / "Dockerfile").read_text()
     for lang in LANGUAGES:
         assert f"tesseract-ocr-{lang.replace('_', '-')}" in dockerfile, lang

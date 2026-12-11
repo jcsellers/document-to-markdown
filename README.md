@@ -1,7 +1,7 @@
 Turn PDFs, Word files, PowerPoint decks, Excel sheets, CSV files, web pages
 and scanned images into **clean Markdown an AI agent can read**: headings,
 lists and **real tables**, with the running headers, footers and page numbers
-taken out. Scanned pages are read by OCR in 17 languages. Ask for chunks and
+taken out. Scanned pages are read by OCR in 125 languages. Ask for chunks and
 every chunk comes with its page numbers and the heading it sits under, ready for
 a RAG pipeline.
 
@@ -198,6 +198,14 @@ All of them follow the same rules: robots.txt respected, our own name on every r
 **How accurate is OCR?** It uses Tesseract at 200 dpi: very good on clean scans
 and printed text, weaker on handwriting and low-quality photos. Pick the
 document's languages in **OCR languages**.
+
+**Which OCR languages are there?** All 125 that Tesseract publishes, from
+Afrikaans to Yoruba, including Ukrainian, Thai, Hebrew, Greek and vertical
+Chinese, Japanese and Korean. Seventeen common ones are built in (English,
+German, French, Spanish, Italian, Portuguese, Dutch, Polish, Russian, Turkish,
+Japanese, Chinese simplified and traditional, Korean, Arabic, Hindi and
+Vietnamese); any other is loaded at the start of the run, which adds a few
+seconds and costs nothing extra.
 
 **Does it keep images?** No. It returns text and tables. Scanned images are read
 by OCR.
