@@ -9,7 +9,7 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "storewatch-core @ https://github.com/jcsellers/storewatch-core/archive/16cf11927ff4f41ff32f22504cd2ca781db4a930.tar.gz",
-    "apify>=4.3.0",
+    "apify>=4.4.0",
     "httpx>=0.28.1",
     "openpyxl>=3.1.5",
     "pdfplumber>=0.11.4",
@@ -23,20 +23,20 @@ dependencies = [
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.12,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
     "pip-audit>=2.10.1",
     "pre-commit>=4.7.0",
-    "pypdf>=7.2.0",
+    "pypdf>=7.4.1",
     "pyright>=1.1.414",
     "pytest>=9.2.0",
     "pytest-asyncio>=1.5.0",
     "pytest-cov>=7.1.0",
     "reportlab>=4.2.0",
-    "ruff>=0.17.6",
+    "ruff>=0.17.8",
 ]
 
 [tool.pytest.ini_options]
